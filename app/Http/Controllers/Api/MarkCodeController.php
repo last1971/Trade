@@ -95,7 +95,7 @@ class MarkCodeController extends ModelController
             'ids.*' => 'integer',
             'codes' => 'array',
             'codes.*' => 'string|max:255',
-            'template' => 'sometimes|string|in:35x61,35x61-quantity,35x61-name-quantity',
+            'template' => 'sometimes|string|in:35x61,35x61-name,35x61-quantity,35x61-name-quantity',
         ]);
         return $service->labels($data['ids'] ?? [], $data['codes'] ?? [], $data['template'] ?? '35x61');
     }

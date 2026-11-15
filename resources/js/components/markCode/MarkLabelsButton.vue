@@ -11,6 +11,7 @@
                     <div class="mb-3">Размер этикетки: 35 × 61 мм</div>
                     <v-radio-group v-model="template" hide-details class="mt-0">
                         <v-radio label="Только код" value="35x61"/>
+                        <v-radio label="Код и наименование" value="35x61-name"/>
                         <v-radio label="Код и количество" value="35x61-quantity"/>
                         <v-radio label="Код, наименование и количество" value="35x61-name-quantity"/>
                     </v-radio-group>
