@@ -144,6 +144,7 @@
                 </v-card>
             </v-col>
         </v-row>
+        <mark-code-division v-if="code" :key="code.MARKCODE" :code="code" :chz="chz" @changed="load"/>
     </v-card>
 </template>
 
@@ -152,6 +153,7 @@ import moment from "moment";
 import markCodeTableMixin from "../../mixins/markCodeTableMixin";
 import MarkCodeScan from "./MarkCodeScan";
 import MarkLabelsButton from "./MarkLabelsButton";
+import MarkCodeDivision from "./MarkCodeDivision";
 
 /**
  * Карточка одного кода маркировки: наши данные и живой ответ ГИС МТ рядом.
@@ -160,7 +162,7 @@ import MarkLabelsButton from "./MarkLabelsButton";
  */
 export default {
     name: "MarkCode",
-    components: {MarkCodeScan, MarkLabelsButton},
+    components: {MarkCodeScan, MarkLabelsButton, MarkCodeDivision},
     mixins: [markCodeTableMixin],
     filters: {
         datetime: (v) => v ? moment(v).format('DD.MM.YYYY HH:mm') : '',
@@ -248,26 +250,30 @@ export default {
             }[reason] || reason;
         },
         load() {
+            const id = this.$route.params.id;
             this.loading = true;
             const params = {
                 with: ['good.name', 'invoiceLine.invoice', 'transferOutLine.transferOut'],
             };
-            axios.get('/api/mark-code/' + this.$route.params.id, {params})
+            axios.get('/api/mark-code/' + id, {params})
                 .then(({data}) => {
+                    if (this.$route.params.id !== id) return;
                     this.code = data;
                     this.crumb(String(data.KI));
                     this.askChz();
                 })
-                .catch(this.error)
-                .then(() => this.loading = false);
+                .catch(e => { if (this.$route.params.id === id) this.error(e); })
+                .then(() => { if (this.$route.params.id === id) this.loading = false; });
         },
         // Живой запрос в ГИС МТ: он идёт через chz-сервис и заметно дольше нашей базы,
         // поэтому карточка рисуется сразу, а этот блок догружается.
         askChz() {
+            const id = this.$route.params.id;
             this.chzLoading = true;
             this.chzError = '';
-            axios.get('/api/mark-code/' + this.$route.params.id + '/chz-info')
+            axios.get('/api/mark-code/' + id + '/chz-info')
                 .then(({data}) => {
+                    if (this.$route.params.id !== id) return;
                     if (!data.ok) {
                         this.chzError = data.error;
                         return;
@@ -276,8 +282,10 @@ export default {
                     this.chzRaw = (data.code && data.code.raw) || {};
                     this.alien = !!data.alien;
                 })
-                .catch((e) => this.chzError = (e.response && e.response.data.message) || 'Честный знак не ответил')
-                .then(() => this.chzLoading = false);
+                .catch((e) => {
+                    if (this.$route.params.id === id) this.chzError = (e.response && e.response.data.message) || 'Честный знак не ответил';
+                })
+                .then(() => { if (this.$route.params.id === id) this.chzLoading = false; });
         },
         unskip() {
             this.busy = true;

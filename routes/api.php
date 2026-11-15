@@ -147,6 +147,7 @@ Route::middleware('auth:api')->group(function () {
             ->name('chz.outbox.state');
         Route::get('chz/outbox/{id}/codes', 'Api\ChzOutboxController@codes')
             ->name('chz.outbox.codes');
+        Route::get('mark-code/{id}/division', 'Api\MarkDivisionController@show')->name('mark-code.division');
         // Карточка кода: что о нём думает ГИС МТ прямо сейчас
         Route::get('mark-code/{id}/chz-info', 'Api\MarkCodeController@chzInfo')
             ->name('mark-code.chz-info');
@@ -165,6 +166,8 @@ Route::middleware('auth:api')->group(function () {
     Route::middleware('permission:good.update')->group(function () {
         Route::post('good/{id}/classify', 'Api\GoodGtinController@classify')
             ->name('good.classify');
+        Route::post('mark-code/{id}/division', 'Api\MarkDivisionController@start')->name('mark-code.divide');
+        Route::post('mark-code/{id}/division/{operationId}/resume', 'Api\MarkDivisionController@resume')->name('mark-code.divide-resume');
         // Выпуск КМ: заказ в СУЗ платный, поэтому под good.update
         Route::post('chz/gtin/{gtin}/orders', 'Api\ChzOrderController@order')
             ->name('chz.gtin.order');
