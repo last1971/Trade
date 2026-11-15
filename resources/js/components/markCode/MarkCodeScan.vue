@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="mark-code-scan">
         <v-text-field
             ref="field"
             v-model="scan"
@@ -10,9 +10,9 @@
             dense
             outlined
             clearable
-            autofocus
             prepend-inner-icon="mdi-barcode-scan"
-            label="Отсканируйте код или вставьте его из буфера"
+            label="Код маркировки"
+            placeholder="Отсканируйте или вставьте код"
             @keyup.enter="find"
             @click:clear="error = ''"
         >
@@ -78,10 +78,19 @@ export default {
             // Про раскладку сказано заранее: испорченный раскладкой код внешне
             // неотличим от настоящего, а в базе такого нет — и человек ищет
             // проблему не там.
-            return 'Enter — открыть карточку. Код регистрозависим: сканируйте в латинской раскладке, с выключенным Caps Lock.';
+            return 'Enter — найти. Латинская раскладка, Caps Lock выключен.';
         },
     },
+    mounted() {
+        this.focusField();
+    },
     methods: {
+        focusField() {
+            this.$nextTick(() => {
+                const input = this.$refs.field && this.$refs.field.$refs.input;
+                if (input) input.focus({preventScroll: true});
+            });
+        },
         find() {
             const scan = (this.scan || '').trim();
             this.error = '';
@@ -129,13 +138,17 @@ export default {
         done() {
             this.busy = false;
             // Фокус обратно в поле: следующий скан должен попасть туда же.
-            this.$nextTick(() => this.$refs.field && this.$refs.field.focus());
+            this.focusField();
         },
     },
 };
 </script>
 
 <style scoped>
+.mark-code-scan {
+    min-width: 0;
+}
+
 .mono {
     font-family: monospace;
     font-size: 12px;

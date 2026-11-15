@@ -1,19 +1,18 @@
 <template>
-    <v-card flat>
-        <v-card-title class="subtitle-1 py-2">
-            Код маркировки
+    <v-card flat class="pa-4 mark-code">
+        <div class="d-flex align-center flex-wrap mb-4">
+            <h1 class="text-h6 mr-4">Код маркировки</h1>
             <v-spacer/>
-            <!-- Со сканером в руках коды смотрят подряд: поле здесь же,
-                 чтобы за следующим не возвращаться в список. -->
-            <mark-code-scan class="scan-field mr-2"/>
-            <mark-labels-button v-if="code" class="mr-2" :ids="[code.MARKCODE]"/>
+            <mark-labels-button v-if="code" class="mr-2 my-1" :ids="[code.MARKCODE]"/>
             <v-btn small icon :loading="loading" title="Обновить" @click="load">
                 <v-icon>mdi-refresh</v-icon>
             </v-btn>
-        </v-card-title>
-        <v-divider/>
+        </div>
+        <v-card outlined class="pa-4 mb-4">
+            <mark-code-scan/>
+        </v-card>
         <v-card-text v-if="!code" class="grey--text">Загружается…</v-card-text>
-        <v-row v-else class="ma-0">
+        <v-row v-else>
             <!-- Наши данные и данные ЧЗ намеренно рядом, а не слиты: они расходятся
                  штатно. У нас «выведен» значит «продан», у ЧЗ — «выбыл из оборота». -->
             <v-col cols="12" md="6">
@@ -39,7 +38,7 @@
                         </tr>
                         <tr>
                             <td class="label">Количество на коде</td>
-                            <td>{{ code.QUANTITY || 1 }}</td>
+                            <td class="font-weight-medium">{{ code.QUANTITY == null ? '—' : code.QUANTITY }}</td>
                         </tr>
                         <tr>
                             <td class="label">Статус</td>
@@ -121,7 +120,7 @@
                         </tr>
                         <tr>
                             <td class="label">Количество</td>
-                            <td>{{ chz.quantity }}</td>
+                            <td class="font-weight-medium">{{ chz.quantity == null ? '—' : chz.quantity }}</td>
                         </tr>
                         <tr>
                             <td class="label">Нанесён</td>
@@ -306,13 +305,20 @@ export default {
 }
 
 .label {
-    width: 200px;
+    width: 34%;
+    min-width: 130px;
     color: rgba(0, 0, 0, 0.6);
 }
 
-/* Поле скана в заголовке карточки: сам код длинный, но растягивать поле
-   на всю ширину незачем — его только заполняют сканером. */
-.scan-field {
-    max-width: 520px;
+.mark-code ::v-deep .v-card__title {
+    background: rgba(0, 0, 0, 0.025);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+}
+.mark-code ::v-deep .v-data-table td {
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
 }
 </style>

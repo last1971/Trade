@@ -1,13 +1,20 @@
 <template>
-    <div>
+    <div class="mark-codes pa-4">
         <!-- Поле скана над таблицей: код в руках чаще, чем фильтр в голове. -->
-        <mark-code-scan class="mb-3"/>
+        <div class="d-flex align-center flex-wrap mb-4">
+            <h1 class="text-h6 mr-4">Марки ЧЗ</h1>
+            <v-spacer/>
+            <span class="text-body-2 grey--text" v-if="selectedIds.length">Выбрано: {{ selectedIds.length }}</span>
+        </div>
+        <v-card outlined class="pa-4 mb-4">
+            <mark-code-scan/>
+        </v-card>
         <!-- Выбор копится и при листании страниц: этикетки печатают пачкой. -->
         <div v-if="selectedIds.length" class="mb-2">
             <mark-labels-button :ids="selectedIds">Печать этикеток ({{ selectedIds.length }})</mark-labels-button>
         </div>
         <v-data-table
-            :headers="headers"
+            :headers="tableHeaders"
             :items="items"
             :loading="loading"
             :multi-sort="false"
@@ -157,6 +164,13 @@ export default {
             mobileFiltersVisible: false,
         }
     },
+    computed: {
+        tableHeaders() {
+            const widths = {actions: 88, CREATED_AT: 116, KI: 270, 'good.name.NAME': 220,
+                GTIN: 160, SERIAL_NUMBER: 180, QUANTITY: 80, STATUS: 140, TRANSFER_TYPE: 150};
+            return this.headers.map(header => ({...header, width: widths[header.value] || 180}));
+        },
+    },
     methods: {
         // Копирование в буфер; на http navigator.clipboard недоступен — фолбэк.
         copy(text) {
@@ -222,7 +236,16 @@ export default {
 </script>
 
 <style scoped>
+.mark-codes ::v-deep .v-data-table__wrapper td {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    vertical-align: top;
+}
+
 .ki-code {
+    display: inline-block;
+    min-width: 220px;
+    max-width: 260px;
     font-family: monospace;
     font-size: 12px;
     word-break: break-all;
@@ -231,6 +254,10 @@ export default {
 .copy-ico {
     cursor: pointer;
     opacity: .5;
+}
+
+@media (max-width: 599px) {
+    .ki-code { min-width: 0; max-width: 100%; }
 }
 
 .copy-ico:hover {

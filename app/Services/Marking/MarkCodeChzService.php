@@ -44,7 +44,7 @@ class MarkCodeChzService
      * «сначала наши». Полный КМ из базы, без него — КИ (chz найдёт свой заказ).
      * Ответ chz-сервиса как есть: PDF в base64 и отказы по кодам словами ЧЗ.
      */
-    public function labels(array $ids, array $codes): array
+    public function labels(array $ids, array $codes, string $template = '35x61'): array
     {
         $ours = MarkCode::whereIn('MARKCODE', $ids)
             ->get(['MARKCODE', 'KI', 'KM_FULL'])
@@ -57,6 +57,6 @@ class MarkCodeChzService
         if (count($all) > self::LABELS_MAX) {
             throw new MarkingException('За раз не больше ' . self::LABELS_MAX . ' этикеток');
         }
-        return $this->client->postLoose('labels/pdf', ['inn' => $this->client->inn(), 'codes' => $all]);
+        return $this->client->postLoose('labels/pdf', ['inn' => $this->client->inn(), 'codes' => $all, 'template' => $template]);
     }
 }

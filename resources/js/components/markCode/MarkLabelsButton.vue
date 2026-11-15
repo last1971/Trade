@@ -1,9 +1,27 @@
 <template>
     <span>
-        <v-btn small outlined :loading="busy" :disabled="!ids.length && !codes.length" @click="print">
+        <v-btn small outlined :loading="busy" :disabled="!ids.length && !codes.length" @click="settings = true">
             <v-icon small left>mdi-printer</v-icon>
             <slot>Печать этикетки</slot>
         </v-btn>
+        <v-dialog v-model="settings" max-width="460">
+            <v-card>
+                <v-card-title>Печать этикеток</v-card-title>
+                <v-card-text>
+                    <div class="mb-3">Размер этикетки: 35 × 61 мм</div>
+                    <v-radio-group v-model="template" hide-details class="mt-0">
+                        <v-radio label="Только код" value="35x61"/>
+                        <v-radio label="Код и количество" value="35x61-quantity"/>
+                        <v-radio label="Код, наименование и количество" value="35x61-name-quantity"/>
+                    </v-radio-group>
+                </v-card-text>
+                <v-card-actions>
+                    <v-spacer/>
+                    <v-btn text @click="settings = false">Отмена</v-btn>
+                    <v-btn color="primary" :loading="busy" @click="print">Скачать PDF</v-btn>
+                </v-card-actions>
+            </v-card>
+        </v-dialog>
         <!-- Отказы списком: печать бывает частичной, и по каждому коду
              причина своя — чей он в ЧЗ, нет хвоста, ЧЗ его не знает. -->
         <v-dialog v-model="dialog" max-width="760">
@@ -45,6 +63,8 @@ export default {
     data() {
         return {
             busy: false,
+            settings: false,
+            template: '35x61-name-quantity',
             dialog: false,
             count: 0,
             failed: [],
@@ -53,8 +73,9 @@ export default {
     methods: {
         print() {
             this.busy = true;
-            axios.post('/api/mark-code-labels', {ids: this.ids, codes: this.codes})
+            axios.post('/api/mark-code-labels', {ids: this.ids, codes: this.codes, template: this.template})
                 .then(({data}) => {
+                    this.settings = false;
                     this.count = data.pdf ? data.count : 0;
                     this.failed = data.failed || [];
                     if (data.pdf) {
