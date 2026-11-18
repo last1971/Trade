@@ -19,6 +19,15 @@ const state = {
             firm_id: 38
         },
         {
+            id: '5647128832',
+            delivery_mode: 'РФ DPD Economy',
+            warehouse_area: 'CCV0030',
+            shipping_schedule: 'Пятница',
+            payment_terms: 'Бесплатная доставка',
+            address: 'ХАЛЯВА! Томск, ул. Розы Люксембург, 19',
+            firm_id: 38
+        },
+        {
             id: '5643140578',
             delivery_mode: 'РФ DPD Express',
             warehouse_area: 'CCV0030',
