@@ -59,10 +59,12 @@ class SellerPriceHttpService implements ISellerPriceable
 
     public function getSellers(): array
     {
-        $response = $this->client->get('supplier/rate/elcopro');
+        $response = $this->client->get('supplier/rate/elcopro', [
+            'query' => ['includeSearchType' => 'true'],
+        ]);
         $apiSellers = [];
         foreach (json_decode($response->getBody()->getContents(), true) as $apiSeller) {
-            $apiSellers[$apiSeller['id']] = $apiSeller['rate'];
+            $apiSellers[$apiSeller['id']] = $apiSeller;
         }
         $sellers = Seller::query()
             ->whereIn('WHEREISPOSTCODE', array_keys($apiSellers))
@@ -78,7 +80,9 @@ class SellerPriceHttpService implements ISellerPriceable
             ],
         );
         return array_map(function ($item) use ($apiSellers) {
-            $item['rate'] = $apiSellers[$item['sellerId']];
+            $supplier = $apiSellers[$item['sellerId']] ?? [];
+            $item['rate'] = $supplier['rate'] ?? 0;
+            $item['searchType'] = $supplier['searchType'] ?? null;
             return $item;
         }, $sellers);
     }

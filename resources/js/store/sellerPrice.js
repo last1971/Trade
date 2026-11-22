@@ -14,7 +14,10 @@ const state = {
     name: 'seller-price',
     quantity: 1,
     isAll: false,
-    sellers: localStorage.getItem('isApiSeller') ? JSON.parse(localStorage.getItem('isApiSeller')) : [],
+    sellers: JSON.parse(localStorage.getItem('isApiSeller') || '[]').map(seller => ({
+        ...seller,
+        loading: false,
+    })),
     sources: new Map(),
     selectedSellerId: null,
 };
@@ -105,7 +108,17 @@ const mutations = {
         state.isAll = !!isAll;
     },
     SET_SELLERS(state, sellers) {
-        state.sellers = sellers;
+        const currentById = _.keyBy(state.sellers, 'sellerId');
+        state.sellers = sellers.map(seller => {
+            const current = currentById[seller.sellerId];
+            if (!current) return { ...seller, loading: false };
+
+            // Оставляем выбор пользователя и тот же объект для запросов в работе.
+            Vue.set(current, 'name', seller.name);
+            Vue.set(current, 'rate', seller.rate);
+            Vue.set(current, 'searchType', seller.searchType || null);
+            return current;
+        });
     },
     SAVE_SELLERS(state) {
         // В localStorage — только выбор пользователя; статус блокировки/загрузки живёт в сессии.
@@ -161,13 +174,7 @@ const actions = {
     async GET_SELLERS({state, commit, getters}) {
         try {
             const response = await axios.get(getters.URL + '/sellers');
-            if (state.sellers.length !== response.data.length) {
-                commit('SET_SELLERS', response.data.map((v) => {
-                    //v.selected = { isApi: true, isFile: true }
-                    v.loading = false
-                    return v;
-                }));
-            }
+            commit('SET_SELLERS', response.data);
         } catch (e) {
             commit('SNACKBAR/ERROR', e.response.data.message, {root: true});
         }

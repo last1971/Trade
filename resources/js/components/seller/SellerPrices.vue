@@ -201,6 +201,7 @@ export default {
     },
     watch: {
         search: _.debounce(async function () {
+            await this.sellersReady;
             if (this.$store.getters['EXCHANGE-RATE/DATE'] !== moment().format('Y-MM-DD')) {
                 await this.$store.dispatch('EXCHANGE-RATE/SET', moment().format('Y-MM-DD'))
             }
@@ -212,35 +213,19 @@ export default {
                 this.$store.commit('SELLER-PRICE/SELLER_SELECT', selectedSellerId);
                 await Promise.all(this.handlers);
                 this.loading = true;
-                const sellers = this.sellers
-                    .filter((seller) => seller.isApi)
-                    .reduce((map, seller) => {
-                        if (seller.rate < 2000) map[0].push(seller);
-                        if (seller.rate >= 2000 && seller.rate <= 5000) map[1].push(seller);
-                        if (seller.rate > 5000) map[2].push(seller);
-                        return map;
-                    }, [[], [], []]);
-                this.handlers = sellers.filter((seller) => !_.isEmpty(seller)).map((sellersArray) => {
-                    sellersArray.forEach((seller) => seller.loading = true);
-                    return this.$store.dispatch(
-                        'SELLER-PRICE/GET',
-                        {
-                            sellerIds: sellersArray.map((seller) => seller.sellerId),
-                            search
-                        }
-                    ).then(() => sellersArray.forEach((seller) => seller.loading = false))
+                const groups = _.groupBy(this.sellers.filter(seller => seller.isApi), seller => {
+                    if (seller.searchType === 'db') return 'db';
+                    if (seller.rate < 2000) return 'fast';
+                    if (seller.rate <= 5000) return 'medium';
+                    return 'slow';
                 });
-
-
-
-                //    this.sellers
-                //    .filter((seller) => seller.isApi)
-                    //.map((seller) => {
-                    //    seller.loading = true;
-                    //    return this.$store.dispatch('SELLER-PRICE/GET', {sellerId: [seller.sellerId], search})
-                    //        .then(() => { seller.loading = false; }
-                    //    )
-                    //})
+                this.handlers = Object.values(groups).map(group => {
+                    group.forEach(seller => { seller.loading = true; });
+                    return this.$store.dispatch('SELLER-PRICE/GET', {
+                        sellerIds: group.map(seller => seller.sellerId),
+                        search,
+                    }).finally(() => group.forEach(seller => { seller.loading = false; }));
+                });
                 await Promise.all(this.handlers);
             } catch (e) {
                 console.log(e)
@@ -284,8 +269,8 @@ export default {
             }
         }
     },
-    async created() {
-        await this.$store.dispatch('SELLER-PRICE/GET_SELLERS');
+    created() {
+        this.sellersReady = this.$store.dispatch('SELLER-PRICE/GET_SELLERS');
     },
     // Срабатывает при каждом показе (компонент в <keep-alive>, created — только раз).
     // Поиск, переданный из других страниц (?search=название&quantity=кол-во).
