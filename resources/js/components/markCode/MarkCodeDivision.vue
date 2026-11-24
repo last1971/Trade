@@ -32,7 +32,11 @@
                 <v-alert v-else-if="registered && operation.stage !== 'done'" type="info" outlined dense>
                     В нашей базе осталось {{ operation.remaining }} шт. Ожидаем подтверждения ЧЗ.
                 </v-alert>
-                <template v-if="operation.stage === 'done'">
+                <v-btn v-if="operation.issued_labels_ready && operation.stage !== 'done'" small outlined
+                       :loading="printing" @click="printIssued">
+                    <v-icon small left>mdi-printer</v-icon>Печать новых марок · только код
+                </v-btn>
+                <template v-if="registered">
                     <v-simple-table dense class="mb-3">
                         <thead><tr><th>Новая марка</th><th class="text-right">Количество</th></tr></thead>
                         <tbody><tr v-for="child in operation.children" :key="child.ki">
@@ -40,8 +44,8 @@
                             <td class="text-right">{{ child.quantity }} шт.</td>
                         </tr></tbody>
                     </v-simple-table>
-                    <mark-labels-button :ids="childIds">Скачать этикетки</mark-labels-button>
-                    <v-btn v-if="canEdit && code.QUANTITY > 1" text class="ml-2" @click="newDivision">Разделить ещё</v-btn>
+                    <mark-labels-button v-if="operation.stage === 'done'" :ids="childIds">Скачать этикетки</mark-labels-button>
+                    <v-btn v-if="operation.stage === 'done' && canEdit && code.QUANTITY > 1" text class="ml-2" @click="newDivision">Разделить ещё</v-btn>
                 </template>
             </template>
             <template v-else-if="!initialLoading && !error">
@@ -86,6 +90,7 @@
 </template>
 
 <script>
+import FileSaver from 'file-saver';
 import MarkLabelsButton from './MarkLabelsButton';
 import {divisionForm, divisionRequestId} from '../../helpers/markDivision';
 
@@ -95,14 +100,14 @@ export default {
     props: {code: {type: Object, required: true}, chz: {type: Object, default: null}},
     data() {
         return {rows: [{key: 1, value: ''}], nextKey: 2, touched: false, confirmation: false,
-            busy: false, initialLoading: true, operation: null, error: '', requestId: null,
+            busy: false, printing: false, initialLoading: true, operation: null, error: '', requestId: null,
             timer: null, active: true, lastProgress: null,
             steps: [
                 {key: 'emitting', text: 'Выпуск новых марок'},
                 {key: 'registering', text: 'Сохранение в нашей базе'},
                 {key: 'reporting', text: 'Отправка отчёта о делении'},
                 {key: 'confirming', text: 'Подтверждение результата и количества'},
-                {key: 'done', text: 'Марки готовы к скачиванию'},
+                {key: 'done', text: 'Деление завершено'},
             ]};
     },
     computed: {
@@ -165,6 +170,20 @@ export default {
                 if (this.active) this.accept(data.operation);
             } catch (e) { this.error = this.message(e); }
             finally { this.busy = false; this.confirmation = false; this.schedule(); }
+        },
+        async printIssued() {
+            if (this.printing) return;
+            this.printing = true;
+            const id = this.operation.id;
+            try {
+                const {data} = await axios.get('/api/mark-code/' + this.code.MARKCODE + '/division/' + id + '/labels',
+                    {responseType: 'blob'});
+                FileSaver.saveAs(data, 'division_' + id + '.pdf');
+            } catch (e) {
+                this.$store.commit('SNACKBAR/ERROR', 'Не удалось скачать этикетки выпущенных марок. Попробуйте ещё раз.');
+            } finally {
+                this.printing = false;
+            }
         },
         async resume() {
             if (this.busy) return;

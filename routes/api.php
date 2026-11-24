@@ -148,6 +148,8 @@ Route::middleware('auth:api')->group(function () {
         Route::get('chz/outbox/{id}/codes', 'Api\ChzOutboxController@codes')
             ->name('chz.outbox.codes');
         Route::get('mark-code/{id}/division', 'Api\MarkDivisionController@show')->name('mark-code.division');
+        Route::get('mark-code/{id}/division/{operationId}/labels', 'Api\MarkDivisionController@labels')
+            ->name('mark-code.division-labels');
         // Карточка кода: что о нём думает ГИС МТ прямо сейчас
         Route::get('mark-code/{id}/chz-info', 'Api\MarkCodeController@chzInfo')
             ->name('mark-code.chz-info');

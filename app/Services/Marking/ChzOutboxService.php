@@ -3,6 +3,7 @@
 namespace App\Services\Marking;
 
 use App\ChzBatch;
+use App\Events\DivisionBatchConfirmed;
 use App\Notifications\ChzOutboxProblemNotification;
 use App\Services\Notify\NotifyRouter;
 use Illuminate\Support\Facades\Cache;
@@ -764,6 +765,9 @@ class ChzOutboxService
         $batch->ERROR_TEXT = $note ? $this->cut($note) : null;
         $batch->save();
 
+        if ($batch->KIND === ChzBatch::KIND_DIVISION) {
+            event(new DivisionBatchConfirmed((int)$batch->ID));
+        }
         if ($note) {
             $this->notify($batch, $note);
         }

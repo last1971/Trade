@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Events\DivisionBatchConfirmed;
 use App\Events\SellerGoodUpdated;
+use App\Listeners\ConfirmMarkDivision;
 use App\Invoice;
 use App\Listeners\FlushSellerPriceCache;
 use Carbon\Carbon;
@@ -18,6 +20,7 @@ class EventServiceProvider extends ServiceProvider
      * @var array
      */
     protected $listen = [
+        DivisionBatchConfirmed::class => [ConfirmMarkDivision::class],
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],

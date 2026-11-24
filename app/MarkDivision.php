@@ -26,10 +26,16 @@ class MarkDivision extends Model
         return $this->original_quantity - array_sum($this->quantities);
     }
 
+    public function issuedLabelsReady(): bool
+    {
+        return $this->order_id && !empty($this->children)
+            && count($this->children) === count($this->quantities);
+    }
+
     public function progress(): array
     {
         return $this->only(['id', 'markcode', 'original_quantity', 'quantities', 'stage',
             'order_id', 'children', 'batch_id', 'paused', 'error', 'created_at', 'updated_at'])
-            + ['remaining' => $this->remaining()];
+            + ['remaining' => $this->remaining(), 'issued_labels_ready' => $this->issuedLabelsReady()];
     }
 }

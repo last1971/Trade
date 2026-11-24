@@ -4,6 +4,9 @@ namespace Tests\Unit;
 
 use App\ChzBatch;
 use App\MarkCode;
+use App\Events\DivisionBatchConfirmed;
+use App\Listeners\ConfirmMarkDivision;
+use App\Http\Controllers\Api\MarkDivisionController;
 use App\MarkDivision;
 use App\Services\Marking\ChzClient;
 use App\Services\Marking\ChzOrderService;
@@ -245,7 +248,66 @@ class MarkDivisionTest extends TestCase
         $this->assertSame(42, $saved->active_markcode);
     }
 
-    public function testRejectedReportNeverMakesLabelsReady(): void
+    public function testReadyEmissionRegistersInSamePassAndWaitsForReport(): void
+    {
+        $op = $this->operation();
+        $outbox = Mockery::mock(ChzOutboxService::class);
+        $outbox->shouldReceive('enabled')->andReturnTrue();
+        $emit = Mockery::mock(EmitDivisionCodes::class);
+        $register = Mockery::mock(RegisterDivisionCodes::class);
+        $observe = Mockery::mock(ObserveDivisionReport::class);
+        foreach ([[$emit, 'registering'], [$register, 'reporting'], [$observe, 'confirming']] as [$step, $next]) {
+            $step->shouldReceive('execute')->once()->ordered()->andReturnUsing(function ($op) use ($next) {
+                $op->stage = $next;
+                $op->save();
+            });
+        }
+        $service = new DivisionService($this->rules, Mockery::mock(DivisionLedger::class),
+            Mockery::mock(MarkCodeChzService::class), $outbox, $emit, $register, $observe);
+        $service->advance($op->id);
+        $this->assertSame('confirming', $op->fresh()->stage);
+    }
+
+    public function testOnlyActiveOperationObservesItsBatchConfirmation(): void
+    {
+        $op = $this->operation(['stage' => 'reporting', 'batch_id' => 24]);
+        $service = Mockery::mock(DivisionService::class);
+        $advanced = [];
+        $service->shouldReceive('advance')->andReturnUsing(function ($id) use (&$advanced) {
+            $advanced[] = $id;
+        });
+        $listener = new ConfirmMarkDivision($service);
+        $listener->handle(new DivisionBatchConfirmed(23));
+        $listener->handle(new DivisionBatchConfirmed(24));
+        $op->update(['paused' => true]);
+        $listener->handle(new DivisionBatchConfirmed(24));
+        $this->assertSame([$op->id], $advanced);
+    }
+
+    public function testOrderLabelsAvailableBeforeRegistrationWithoutRequestingNewCodes(): void
+    {
+        $op = $this->operation(['stage' => 'registering', 'order_id' => 'issued-order',
+            'children' => [['ki' => 'A', 'quantity' => 50], ['ki' => 'B', 'quantity' => 30]]]);
+        $orders = Mockery::mock(ChzOrderService::class);
+        $orders->shouldReceive('pdfChunk')->once()->with('issued-order', 1, 0)
+            ->andReturn(new \GuzzleHttp\Psr7\Response(200, [], '%PDF-test'));
+        $this->assertTrue($op->progress()['issued_labels_ready']);
+        $response = (new MarkDivisionController($this->service()))->labels(42, $op->id, $orders);
+        $this->assertSame('%PDF-test', $response->getContent());
+        $this->assertSame('registering', $op->fresh()->stage);
+    }
+
+    public function testOrderIdAloneDoesNotAllowPrinting(): void
+    {
+        $op = $this->operation(['order_id' => 'pending']);
+        $orders = Mockery::mock(ChzOrderService::class);
+        $orders->shouldNotReceive('pdfChunk');
+        $this->assertFalse($op->progress()['issued_labels_ready']);
+        $this->expectException(MarkingException::class);
+        (new MarkDivisionController($this->service()))->labels(42, $op->id, $orders);
+    }
+
+    public function testRejectedReportDoesNotCompleteDivision(): void
     {
         $operation = $this->operation(['stage' => 'reporting']);
         $ledger = Mockery::mock(DivisionLedger::class);

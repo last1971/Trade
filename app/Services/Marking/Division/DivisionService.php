@@ -8,7 +8,7 @@ use App\Services\Marking\MarkCodeChzService;
 use App\Services\Marking\MarkingException;
 use Illuminate\Support\Facades\DB;
 
-/** Координатор сохраняемой операции: один шаг за проход, без эмиссии из браузера. */
+/** Координатор сохраняемой операции: продолжает готовые этапы под одной блокировкой. */
 class DivisionService
 {
     public function __construct(private DivisionRules $rules, private DivisionLedger $ledger,
@@ -71,10 +71,17 @@ class DivisionService
             if ($operation->paused || $operation->stage === 'done') return;
             if (!$this->outbox->enabled()) return;
             try {
-                $step = ['emitting' => $this->emit, 'registering' => $this->register,
-                    'reporting' => $this->observe, 'confirming' => $this->observe][$operation->stage] ?? null;
-                if (!$step) throw new MarkingException('Неизвестный этап деления');
-                $step->execute($operation);
+                $steps = ['emitting' => $this->emit, 'registering' => $this->register,
+                    'reporting' => $this->observe, 'confirming' => $this->observe];
+                $previous = null;
+                while ($operation->stage !== 'done') {
+                    $step = $steps[$operation->stage] ?? null;
+                    if (!$step) throw new MarkingException('Неизвестный этап деления');
+                    // Тот же обработчик продолжит со следующей проверкой внешнего состояния.
+                    if ($step === $previous) break;
+                    $step->execute($operation);
+                    $previous = $step;
+                }
             } catch (\Throwable $e) {
                 $operation->paused = true;
                 // Исключения SQL могут содержать полный КМ: технические детали в API не выводим.
