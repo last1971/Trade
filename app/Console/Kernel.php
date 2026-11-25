@@ -38,6 +38,10 @@ class Kernel extends ConsoleKernel
         // $schedule->job(new ProcessSeaTronicPrice)->dailyAt('07:00');
         // $schedule->job(new ProcessPositronPrice)->dailyAt('08:00');
         $schedule->command('make:searchname')->dailyAt('03:00');
+        if (config('elkopro.enabled') && config('marking.stock_mode') === 'sklad') {
+            $schedule->command('elkopro:publish-price')->timezone('Europe/Moscow')
+                ->dailyAt('03:20')->withoutOverlapping(60)->runInBackground();
+        }
         $schedule->command('stock:classif')->hourly()->withoutOverlapping()->runInBackground();
         // Очередь отправки в Честный знак: отправить готовую пачку и проверить
         // отправленные. Выключенная очередь выходит молча, нагрузки нет.
