@@ -32,6 +32,7 @@ class ElkoproPriceTest extends TestCase
             $sheet->fromArray([ProductCodes::PREFIX . '1', null, 'G968B(S)', 'G968B(S)', '24+', 'Gainta',
                 1, 1, 456, 760.95, 14], null, 'A2');
             $sheet->setCellValueExplicit('B2', '007', DataType::TYPE_STRING);
+            $sheet->getStyle('J1')->getFont()->setBold(true);
             (new Xlsx($book))->save($a);
             $book->disconnectWorksheets();
 
@@ -49,7 +50,11 @@ class ElkoproPriceTest extends TestCase
             $this->assertSame(['total' => 2, 'changed' => 0, 'added' => 0, 'removed' => 0],
                 $builder->build($a, $b, [$new, $old], new ProductCodes(false)));
             $sheet = IOFactory::load($b)->getActiveSheet();
+            $this->assertSame('price RUB с ндс', $sheet->getCell('J1')->getValue());
+            $this->assertTrue($sheet->getStyle('J1')->getFont()->getBold());
             $this->assertSame('00123', $sheet->getCell('C2')->getValue());
+            $this->assertSame('N/A', $sheet->getCell('F2')->getValue());
+            $this->assertSame(14, $sheet->getCell('K2')->getValue());
             $this->assertSame(ProductCodes::PREFIX . '1', $sheet->getCell('A3')->getValue());
             $this->assertSame('007', $sheet->getCell('B3')->getValue());
             // У существующей позиции меняется только год, цена и количество прежние.
@@ -57,6 +62,7 @@ class ElkoproPriceTest extends TestCase
             $this->assertSame(['total' => 2, 'changed' => 1, 'added' => 0, 'removed' => 0],
                 $builder->build($b, $a, [$new, $old], new ProductCodes(false)));
             $updated = IOFactory::load($a)->getActiveSheet();
+            $this->assertSame('price RUB с ндс', $updated->getCell('J1')->getValue());
             $this->assertSame('26+', $updated->getCell('E2')->getValue());
             $this->assertSame('25+', $updated->getCell('E3')->getValue());
             $this->assertSame('007', $updated->getCell('B3')->getValue());

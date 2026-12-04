@@ -14,6 +14,9 @@ use Maatwebsite\Excel\Concerns\WithTitle;
  */
 class StockPriceListExport implements FromArray, WithHeadings, WithTitle, ShouldAutoSize
 {
+    public const HEADINGS = ['code', 'ID', 'title', 'description', 'dc', 'brand', 'кратность', 'min',
+        'available', 'price RUB с ндс', 'delivery'];
+
     /**
      * @param array $rows priceList(): [{code, title, description, dc, brand, available, price}]
      */
@@ -29,8 +32,7 @@ class StockPriceListExport implements FromArray, WithHeadings, WithTitle, Should
     public function headings(): array
     {
         return [
-            ['code', 'ID', 'title', 'description', 'dc', 'brand', 'кратность', 'min', 'available',
-                'price RUB с ндс', 'delivery'],
+            self::HEADINGS,
             ['Название компании#СКЛАД КЛИЕНТА#порядковый номер компонента ', null, 'партномер ', 'описание',
                 'год производства компонента (обязательно заполнить)', 'производитель', 'кратность заказа',
                 'Минимум к заказу', "Кол-во в наличии\u{00A0}", 'цена с ндс, руб.', 'срок поставки '],
@@ -39,9 +41,14 @@ class StockPriceListExport implements FromArray, WithHeadings, WithTitle, Should
 
     public function array(): array
     {
-        return array_map(fn($row) => [
-            $row['code'], null, $row['title'], $row['description'], $row['dc'], $row['brand'], 1, 1,
-            $row['available'], $row['price'], 'склад',
-        ], $this->rows);
+        return array_map([self::class, 'formatRow'], $this->rows);
+    }
+
+    public static function formatRow(array $row, mixed $id = null, string|int $delivery = 'склад'): array
+    {
+        return [
+            $row['code'], $id, $row['title'], $row['description'], $row['dc'], $row['brand'], 1, 1,
+            $row['available'], $row['price'], $delivery,
+        ];
     }
 }

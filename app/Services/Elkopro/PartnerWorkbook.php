@@ -2,6 +2,7 @@
 
 namespace App\Services\Elkopro;
 
+use App\Exports\StockPriceListExport;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -11,8 +12,7 @@ use RuntimeException;
 class PartnerWorkbook
 {
     public const NAME = 'Prise_ElkoPro.xlsx';
-    private const HEADINGS = ['code', 'ID', 'title', 'description', 'dc', 'brand', 'кратность', 'min',
-        'available', 'price RUB (USD) с ндс', 'delivery'];
+    private const LEGACY_PRICE_HEADING = 'price RUB (USD) с ндс';
 
     public function build(string $source, string $target, array $stock, ProductCodes $codes): array
     {
@@ -31,8 +31,12 @@ class PartnerWorkbook
         $book = IOFactory::createReader('Xlsx')->load($source);
         try {
             $sheet = $book->getSheetByName('Sheet1');
+            // Старый шаблон допускаем только на входе. Остальные заголовки проверяем строго.
+            if ($sheet && $sheet->getCell('J1')->getValue() === self::LEGACY_PRICE_HEADING) {
+                $sheet->setCellValueExplicit('J1', StockPriceListExport::HEADINGS[9], DataType::TYPE_STRING);
+            }
             if (!$sheet || $book->getSheetCount() !== 1 || $sheet->getHighestDataColumn() !== 'K'
-                || $sheet->rangeToArray('A1:K1')[0] !== self::HEADINGS) {
+                || $sheet->rangeToArray('A1:K1')[0] !== StockPriceListExport::HEADINGS) {
                 throw new RuntimeException('Изменилась структура прайса партнёра');
             }
 
@@ -75,10 +79,10 @@ class PartnerWorkbook
 
             ksort($goods, SORT_NUMERIC);
             foreach ($goods as $id => $row) {
-                $code = $codes->forAppend($id, $row['description']);
+                $row['code'] = $codes->forAppend($id, $row['description']);
+                $row['brand'] = $row['brand'] ?: 'N/A';
                 [$partnerId, $idType] = $codes->previousId($id);
-                $values = [$code, $partnerId, $row['title'], $row['description'], $row['dc'],
-                    $row['brand'] ?: 'N/A', 1, 1, $row['available'], $row['price'], 14];
+                $values = StockPriceListExport::formatRow($row, $partnerId, 14);
                 foreach (array_combine(range('A', 'K'), $values) as $column => $value) {
                     $type = $column === 'B' ? $idType :
                         ($column >= 'G' ? DataType::TYPE_NUMERIC : DataType::TYPE_STRING);

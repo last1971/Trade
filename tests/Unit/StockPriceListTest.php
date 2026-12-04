@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use App\Exports\StockPriceListExport;
 use App\Services\Marking\StockClassifService;
 use App\Services\Replenish\ReplenishRepository;
 use Illuminate\Config\Repository;
@@ -36,6 +37,20 @@ class StockPriceListTest extends TestCase
         Facade::setFacadeApplication($this->previousFacadeApplication);
         Container::setInstance($this->previousContainer);
         parent::tearDown();
+    }
+
+    public function testDownloadKeepsTwoHeadingsAndWarehouseRow(): void
+    {
+        $export = new StockPriceListExport([[
+            'code' => 123, 'title' => '00123', 'description' => 'Деталь 00123', 'dc' => '25+',
+            'brand' => '', 'available' => 7, 'price' => 1.12,
+        ]]);
+
+        $this->assertCount(2, $export->headings());
+        $this->assertSame('price RUB с ндс', $export->headings()[0][9]);
+        $this->assertSame('цена с ндс, руб.', $export->headings()[1][9]);
+        $this->assertSame([[123, null, '00123', 'Деталь 00123', '25+', '', 1, 1, 7, 1.12, 'склад']],
+            $export->array());
     }
 
     public function stockModes(): array
