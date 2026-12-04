@@ -52,6 +52,15 @@ class ElkoproPriceTest extends TestCase
             $this->assertSame('00123', $sheet->getCell('C2')->getValue());
             $this->assertSame(ProductCodes::PREFIX . '1', $sheet->getCell('A3')->getValue());
             $this->assertSame('007', $sheet->getCell('B3')->getValue());
+            // У существующей позиции меняется только год, цена и количество прежние.
+            $old['dc'] = '25+';
+            $this->assertSame(['total' => 2, 'changed' => 1, 'added' => 0, 'removed' => 0],
+                $builder->build($b, $a, [$new, $old], new ProductCodes(false)));
+            $updated = IOFactory::load($a)->getActiveSheet();
+            $this->assertSame('26+', $updated->getCell('E2')->getValue());
+            $this->assertSame('25+', $updated->getCell('E3')->getValue());
+            $this->assertSame('007', $updated->getCell('B3')->getValue());
+
             $this->expectException(RuntimeException::class);
             $codes->identify(ProductCodes::PREFIX . '1', 'reassigned product');
         } finally {

@@ -59,13 +59,15 @@ class PartnerWorkbook
                 }
                 $row = $goods[$id];
                 unset($goods[$id]);
-                if ((float)$sheet->getCell('I' . $r)->getValue() !== (float)$row['available']
+                if ((string)$sheet->getCell('E' . $r)->getValue() !== $row['dc']
+                    || (float)$sheet->getCell('I' . $r)->getValue() !== (float)$row['available']
                     || round((float)$sheet->getCell('J' . $r)->getValue(), 2) !== (float)$row['price']) {
                     ++$changed;
                 }
                 if ($next !== $r) {
                     $this->copyRow($sheet, $r, $next);
                 }
+                $sheet->setCellValueExplicit('E' . $next, $row['dc'], DataType::TYPE_STRING);
                 $sheet->setCellValueExplicit('I' . $next, $row['available'], DataType::TYPE_NUMERIC);
                 $sheet->setCellValueExplicit('J' . $next, $row['price'], DataType::TYPE_NUMERIC);
                 ++$next;

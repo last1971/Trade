@@ -43,7 +43,7 @@ class StockClassifService
         // Режим инсталляции: опт считает по SKLAD, магазин — по SHOPSKLAD (та же пара GOODSCODE/QUAN).
         $ss = StockMode::ss();
 
-        // Остаток и стоимость по приходным ценам партий (ядро из спеки S11), дата последнего прихода.
+        // Остаток и стоимость по приходным ценам партий (ядро из спеки S11), дата самой старой партии с остатком.
         // База в 1-м диалекте Firebird — CAST AS NUMERIC(15,2) недоступен, округляем здесь.
         $values = [];
         $lastIn = [];
@@ -51,7 +51,7 @@ class StockClassifService
             'select pm.goodscode,
                     sum(pm.quan - coalesce(f.q, 0)) as ost,
                     sum((pm.quan - coalesce(f.q, 0)) * pm.price) as val,
-                    max(pm.data) as last_in
+                    min(case when pm.quan - coalesce(f.q, 0) > 0 then pm.data end) as last_in
              from pr_meta pm
              left join (select pr_meta_in_id, sum(quan) as q from fifo_t group by pr_meta_in_id) f
                     on f.pr_meta_in_id = pm.id
@@ -397,7 +397,7 @@ class StockClassifService
      * Прайс остатков по тем же фильтрам, что список. Свободно = остаток режима базы минус резерв
      * (ReplenishRepository::stock — та же формула, что в расчёте закупки; подобранное уже снято
      * с остатка); цена = средняя приходная цена остатка × коэффициент, руб. с НДС; датакод = «ГГ+»
-     * по году последнего прихода, без прихода «18+»; title = партномер из наименования, полное
+     * по году самой старой партии с остатком, без даты «18+»; title = партномер из наименования, полное
      * наименование — в description (решения владельца 21.10 и 30.10.2026).
      * Без свободного остатка, с нулевой ценой или из PRICE_EXPORT_EXCLUDED — не в прайс.
      *

@@ -64,7 +64,7 @@ class StockPriceListTest extends TestCase
         $request = new Request();
         $service = Mockery::mock(StockClassifService::class, [$stock])->makePartial();
         $row = ['NAME' => 'Товар с русским названием', 'OST' => 20, 'VAL' => 200,
-            'LAST_IN' => '2026-01-01', 'PRODUCER' => 'LANBOO'];
+            'LAST_IN' => '2025-04-09', 'PRODUCER' => 'LANBOO'];
         $service->shouldReceive('list')->once()->with($request, true)->andReturn(['data' => [
             ['GOODSCODE' => 557888] + $row,
             ['GOODSCODE' => 111] + $row,
@@ -77,6 +77,7 @@ class StockPriceListTest extends TestCase
         $this->assertSame([111, 222], array_column($result, 'code'));
         $this->assertSame('Товар с русским названием', $result[0]['title']);
         $this->assertSame($available, $result[0]['available']);
+        $this->assertSame('25+', $result[0]['dc']);
         $this->assertSame(15.0, $result[0]['price']);
         $this->assertSame('G968B(S)', $result[1]['title']);
         $this->assertSame('18+', $result[1]['dc']);
